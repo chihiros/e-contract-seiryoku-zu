@@ -53,7 +53,7 @@ npx tsc           # type check only
 - When a vendor says only "partial excerpt" or "and N other municipalities", do not register the unnamed ones.
 - SMBC CloudSign is counted as `cloudsign` (OEM).
 - Use `planned` when a government is publicly considering or procuring e-contracts but no service has been chosen for it, with `stage` set to 公募・入札中, 導入予定, 実証中 or 検討中 (empty for every other service). Once a service has been chosen for it (a vendor announcement or its own proposal result), register it under that service even if it has not started, and say so in `notes`. A member of a joint procurement whose contract does not cover it yet stays `planned`.
-- Use `unnamed` only when a government is confirmed to use e-contracts and no page or attachment names the service. Open the attachments (説明会資料, 操作手順) first; many name it there, sometimes only in a screenshot.
+- Use `unnamed` only when a government is confirmed to use e-contracts and no page or attachment names the service. Open the attachments (説明会資料, 操作手順) first; many name it there, sometimes only in a screenshot. Look at the images on the page itself too (also before registering `planned`): the name can appear only as a logo in an overview diagram.
 - Council e-signatures, signatures on 処分通知 and e-invoicing (電子請求) are not e-contract adoption.
 - Only `service`, `stage`, `adopted_on`, `source_url` and `notes` are read from a CSV row; displayed names come from the master. For duplicate codes the last row wins.
 - An unrecognized `service` value silently becomes `unknown` but the record still counts as verified (確認済み).

@@ -583,14 +583,14 @@ code,prefecture,name,service,adopted_on,source_url,notes,stage
 31386,鳥取県,大山町,cloudsign,,https://www.daisen.jp/10/34/1/c104/r203/,2026-06に事業者説明会,
 31389,鳥取県,南部町,gmosign,2024-10,https://www.town.nanbu.tottori.jp/admin/digital/n765/,,
 32201,島根県,松江市,cloudsign,2027-01,https://www.city.matsue.lg.jp/nyusatukeiyaku/26771.html,要確認: 2027-01導入予定（島根県と同一システム）,
-33100,岡山県,岡山市,planned,2027-01,https://www.city.okayama.jp/jigyosha/0000087450.html,サービス名の記載なし,導入予定
+33100,岡山県,岡山市,gmosign,2027-01,https://www.city.okayama.jp/jigyosha/0000087450.html,導入予定（2027-01開始。市のページの概要図にGMOサインのロゴ）,
 34202,広島県,呉市,other,2026-10,https://www.city.kure.lg.jp/~koji/files/000000000000041689.PDF,広島県電子契約システム（東芝）を共同利用（建設工事・建設コンサル）,
 34210,広島県,庄原市,gmosign,2026-10,https://www.city.shobara.hiroshima.jp/main/government/keiyaku/post_2073.html,,
 34212,広島県,東広島市,gmosign,2025-09,https://www.city.higashihiroshima.lg.jp/soshiki/somu/2/1/8/44004.html,,
 34213,広島県,廿日市市,other,2026-10,https://www.city.hatsukaichi.hiroshima.jp/soshiki/7/144583.html,広島県電子契約システム（東芝）を共同利用（建設工事・建設コンサル）,
 34369,広島県,北広島町,cloudsign,2026-04,https://www.town.kitahiroshima.lg.jp/soshiki/4/52692.html,,
 35201,山口県,下関市,gmosign,2027-01,https://www.city.shimonoseki.lg.jp/soshiki/13/165454.html,要確認: 2027-01から導入予定（全契約は2027-04から）,
-35204,山口県,萩市,planned,2027-02,https://www.city.hagi.lg.jp/soshiki/6/h73077.html,サービス名の記載なし（説明会の配信URLは弁護士ドットコムのZoom）,導入予定
+35204,山口県,萩市,cloudsign,2027-02,https://www.city.hagi.lg.jp/soshiki/6/h73077.html,導入予定（2027-02開始。説明会の配信URLは弁護士ドットコムのZoom）,
 35206,山口県,防府市,gmosign,2026-12,https://www.city.hofu.yamaguchi.jp/soshiki/118/kekka.html,公募型プロポーザルでGMOを優先交渉権者に選定（2026-07）。開始月は仕様書による予定,
 36405,徳島県,上板町,gmosign,2026-04,https://www.townkamiita.jp/docs/2026092400014/,試行運用,
 38214,愛媛県,西予市,cloudsign,2026-05,https://www.city.seiyo.ehime.jp/shisei/nyusatsu_keiyaku/denshikeiyaku/18447.html,,
