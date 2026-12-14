@@ -97,3 +97,9 @@ UI はすべて日本語です。サーバー側の処理は不要です（静�
 ## 免責
 
 掲載データは公開情報の独自整理であり、各自治体の正式な契約状況・最新性を保証しません。商用判断や入札判断の根拠にしないでください。誤りを見つけた場合は `adoptions.csv` の修正 PR を歓迎します。
+
+## スクリーンショット
+
+![都道府県ビュー](docs/screenshots/e-contract-map-prefecture-view.png)
+
+![市区町村ドリルダウン（愛知県）](docs/screenshots/e-contract-map-municipality-drilldown.png)
