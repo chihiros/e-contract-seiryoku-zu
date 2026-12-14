@@ -615,7 +615,7 @@ code,prefecture,name,service,adopted_on,source_url,notes,stage
 43204,熊本県,荒尾市,gmosign,2025-10,https://www.city.arao.lg.jp/shisei/nyusatsu/kokoku/11421.html,,
 43206,熊本県,玉名市,gmosign,2026-10,https://www.city.tamana.lg.jp/q/aview/131/36911.html,,
 43211,熊本県,宇土市,cloudsign,2025-05,https://www.city.uto.lg.jp/article/view/1107/11886.html,,
-43369,熊本県,和水町,unnamed,2026-09,https://www.town.nagomi.lg.jp/soshiki/machidukuri/chousei/17864968953758764/,サービス名の記載なし,
+43369,熊本県,和水町,cloudsign,2026-09,https://www.town.nagomi.lg.jp/soshiki/machidukuri/chousei/17864968953758764/,サービス名の記載なし。用語（確認依頼・合意締結完了）がクラウドサインのページと共通,
 43442,熊本県,嘉島町,gmosign,2026-04,https://www.town.kumamoto-kashima.lg.jp/q/aview/152/5752.html,,
 43443,熊本県,益城町,gmosign,2025-10,https://www.town.mashiki.lg.jp/kiji0037549/index.html,,
 46206,鹿児島県,阿久根市,cloudsign,2026-10,https://www.city.akune.lg.jp/shigoto_sangyo/nyusatsu_keiyaku/7278.html,,
