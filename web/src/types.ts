@@ -16,6 +16,8 @@ export interface Adoption {
   adopted_on: string;
   source_url: string;
   notes: string;
+  /** service が planned の行の段階（公募・入札中、導入予定、実証中、検討中） */
+  stage?: string;
 }
 
 export interface RecordRow extends Municipality {
@@ -23,5 +25,6 @@ export interface RecordRow extends Municipality {
   adopted_on: string;
   source_url: string;
   notes: string;
+  stage: string;
   verified: boolean;
 }

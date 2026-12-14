@@ -1,7 +1,7 @@
 import "./style.css";
 import { loadRecords } from "./data";
 import { createMap, mapNote, type MapSelection, type NationUnit } from "./map";
-import { COLLECTION_DATE, SERVICE_MAP, SERVICES, type ServiceId } from "./services";
+import { COLLECTION_DATE, SERVICE_MAP, SERVICES, swatchBackground, type ServiceId } from "./services";
 import type { RecordRow } from "./types";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
@@ -16,7 +16,7 @@ app.innerHTML = `
       都道府県・市区町村が導入する電子契約サービスを、公開情報に基づき地図で可視化します。都道府県をクリックすると市区町村単位にドリルダウンできます。
     </p>
     <p class="disclaimer">
-      本サイトの掲載内容は、ベンダー公表資料・プレスリリース・自治体公式サイトなど<strong>公開情報（収集日: ${COLLECTION_DATE}）</strong>に基づく独自整理です。導入の有無・契約内容・運用開始日を保証するものではありません。未確認の自治体は「未確認/未導入」として表示しています。
+      本サイトの掲載内容は、ベンダー公表資料・プレスリリース・自治体公式サイトなど<strong>公開情報（収集日: ${COLLECTION_DATE}）</strong>に基づく独自整理です。導入の有無・契約内容・運用開始日を保証するものではありません。公募や導入予定などが確認できた自治体は「導入検討・調達中」、何も確認できていない自治体は「未確認/未導入」として表示しています。
     </p>
   </header>
 
@@ -66,7 +66,7 @@ app.innerHTML = `
         </div>
         <div id="services"></div>
         <p class="note">行を押すと地図と一覧をそのサービスに絞り込みます。もう一度押すと解除します。</p>
-        <p class="note">シェアは確認済みの自治体に占める割合です。</p>
+        <p class="note">シェアは導入を確認できた自治体に占める割合です（検討・調達中は含みません）。</p>
       </section>
     </aside>
   </div>
@@ -104,6 +104,14 @@ app.innerHTML = `
 
 const formatCount = (n: number) => n.toLocaleString("ja-JP");
 
+/** サービス名。導入前の行には段階を添える */
+const serviceLabel = (r: RecordRow) =>
+  `${SERVICE_MAP[r.service].label}${r.stage ? `（${r.stage}）` : ""}`;
+
+/** 導入時期がまだ先の行。サービスが決まっていても、始まるまでは「予定」と添える */
+const isScheduled = (r: RecordRow) =>
+  r.service === "planned" || r.adopted_on > COLLECTION_DATE.slice(0, 7);
+
 function countByService(rows: RecordRow[]) {
   const counts = new Map<ServiceId, number>();
   for (const s of SERVICES) counts.set(s.id, 0);
@@ -111,18 +119,21 @@ function countByService(rows: RecordRow[]) {
   return counts;
 }
 
+/** 導入を確認できた（サービスを使っている）行か */
+const isAdopted = (r: RecordRow) => r.service !== "unknown" && r.service !== "planned";
+
 /**
- * 地図の凡例を兼ねたサービス別の一覧。シェアの分母は確認済みの自治体数。
+ * 地図の凡例を兼ねたサービス別の一覧。シェアの分母は導入を確認できた自治体数。
  * 行はサービスの絞り込みを切り替えるボタンになっている
  */
 function renderServiceList(
   el: HTMLElement,
   counts: Map<ServiceId, number>,
-  verified: number,
+  adopted: number,
   selected: ServiceId | "all",
 ) {
   const count = (id: ServiceId) => counts.get(id) || 0;
-  const named = SERVICES.filter((s) => s.id !== "unknown");
+  const named = SERVICES.filter((s) => s.id !== "unknown" && s.id !== "planned");
   // 選択中のサービスは、0件でも解除できるように行を残す
   const used = named
     .filter((s) => count(s.id) > 0 || s.id === selected)
@@ -132,22 +143,27 @@ function renderServiceList(
     `<button type="button" class="svc-row" data-service="${id}" aria-pressed="${id === selected}">`;
 
   const rows = used.map((s) => {
-    const share = verified ? (count(s.id) / verified) * 100 : 0;
+    const share = adopted ? (count(s.id) / adopted) * 100 : 0;
     return `${open(s.id)}
-      <span class="swatch" style="background:${s.color}"></span>
+      <span class="swatch" style="background:${swatchBackground(s)}"></span>
       <span class="svc-name">${s.label}${s.vendor ? `<small>${s.vendor}</small>` : ""}</span>
       <span class="num">${formatCount(count(s.id))}</span>
       <span class="num">${share.toFixed(1)}%</span>
-      <span class="svc-bar"><i style="width:${share}%;background:${s.color}"></i></span>
+      <span class="svc-bar"><i style="width:${share}%;background:${swatchBackground(s)}"></i></span>
     </button>`;
   });
 
-  rows.push(`${open("unknown")}
-    <span class="swatch" style="background:${SERVICE_MAP.unknown.color}"></span>
-    <span class="svc-name">${SERVICE_MAP.unknown.label}</span>
-    <span class="num">${formatCount(count("unknown"))}</span>
-    <span class="num">—</span>
-  </button>`);
+  // 導入前の行と未確認の行は、シェアの対象外
+  for (const id of ["planned", "unknown"] as const) {
+    if (id === "planned" && !count(id) && selected !== id) continue;
+    const s = SERVICE_MAP[id];
+    rows.push(`${open(id)}
+      <span class="swatch" style="background:${swatchBackground(s)}"></span>
+      <span class="svc-name">${s.label}</span>
+      <span class="num">${formatCount(count(id))}</span>
+      <span class="num">—</span>
+    </button>`);
+  }
 
   if (unused.length) {
     rows.push(`<p class="note svc-rest">0件: ${unused.map((s) => s.label).join("、")}</p>`);
@@ -194,9 +210,8 @@ async function boot() {
         tooltip.classList.remove("visible");
         return;
       }
-      const svc = SERVICE_MAP[row.service];
-      tooltip.innerHTML = `<strong>${row.name}</strong><br>${row.prefecture}<br>${svc.label}${
-        row.adopted_on ? `<br>導入: ${row.adopted_on}` : ""
+      tooltip.innerHTML = `<strong>${row.name}</strong><br>${row.prefecture}<br>${serviceLabel(row)}${
+        row.adopted_on ? `<br>${isScheduled(row) ? "予定" : "導入"}: ${row.adopted_on}` : ""
       }`;
       tooltip.style.left = `${Math.min(window.innerWidth - 220, event.clientX + 14)}px`;
       tooltip.style.top = `${Math.min(window.innerHeight - 80, event.clientY + 14)}px`;
@@ -223,12 +238,14 @@ async function boot() {
       ? records.filter((r) => r.prefecture === prefName)
       : records;
     const total = scope.length;
-    const verified = scope.filter((r) => r.verified).length;
+    const adopted = scope.filter(isAdopted).length;
+    const planned = scope.filter((r) => r.service === "planned").length;
 
     statsEl.innerHTML = [
       [total, "対象自治体"],
-      [verified, "確認済み"],
-      [total - verified, "未確認"],
+      [adopted, "導入確認"],
+      [planned, "検討・調達中"],
+      [total - adopted - planned, "未確認"],
     ]
       .map(([n, label]) => `<div class="stat"><div class="n">${formatCount(Number(n))}</div><div class="l">${label}</div></div>`)
       .join("");
@@ -237,7 +254,7 @@ async function boot() {
     renderServiceList(
       servicesEl,
       countByService(scope),
-      verified,
+      adopted,
       serviceSelect.value as ServiceId | "all",
     );
   }
@@ -265,8 +282,8 @@ async function boot() {
         return `<tr data-code="${r.code}" class="${activeCode === r.code ? "active" : ""}">
           <td>${r.name}</td>
           <td>${r.prefecture}</td>
-          <td><span class="service-pill"><i style="background:${svc.color}"></i>${svc.label}</span></td>
-          <td>${r.adopted_on || "—"}</td>
+          <td><span class="service-pill"><i style="background:${swatchBackground(svc)}"></i>${serviceLabel(r)}</span></td>
+          <td>${r.adopted_on ? `${r.adopted_on}${isScheduled(r) ? " 予定" : ""}` : "—"}</td>
           <td>${src}</td>
         </tr>`;
       })

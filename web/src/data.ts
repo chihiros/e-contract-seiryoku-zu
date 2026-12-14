@@ -13,6 +13,8 @@ const VALID_SERVICES = new Set<ServiceId>([
   "paperlogic",
   "btob",
   "other",
+  "unnamed",
+  "planned",
   "unknown",
 ]);
 
@@ -38,6 +40,7 @@ export async function loadRecords(): Promise<RecordRow[]> {
       adopted_on: row.adopted_on || "",
       source_url: row.source_url || "",
       notes: row.notes || "",
+      stage: row.stage || "",
     });
   }
 
@@ -50,6 +53,7 @@ export async function loadRecords(): Promise<RecordRow[]> {
         adopted_on: a.adopted_on,
         source_url: a.source_url,
         notes: a.notes,
+        stage: a.stage ?? "",
         verified: true,
       };
     }
@@ -59,6 +63,7 @@ export async function loadRecords(): Promise<RecordRow[]> {
       adopted_on: "",
       source_url: "",
       notes: "",
+      stage: "",
       verified: false,
     };
   });

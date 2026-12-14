@@ -335,16 +335,16 @@ a:hover {
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .stat + .stat {
-  padding-left: 16px;
+  padding-left: 12px;
   border-left: 1px solid var(--line);
 }
 
 .stat .n {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 500;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;

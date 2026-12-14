@@ -3,7 +3,7 @@ import { feature, mesh } from "topojson-client";
 import type { Topology, GeometryCollection } from "topojson-specification";
 import type { Feature, FeatureCollection, MultiPolygon, Polygon, Position } from "geojson";
 import type { RecordRow } from "./types";
-import { SERVICE_MAP, type ServiceId } from "./services";
+import { HATCH_BASE, mapFill, SERVICE_MAP, SERVICES, type ServiceId } from "./services";
 
 type Props = {
   N03_001?: string;
@@ -90,22 +90,27 @@ function clipToFrame(features: Area[], frame: Frame): Area[] {
 
 /** 地図の下に出す、色と省略範囲の説明 */
 export function mapNote(sel: MapSelection, service: ServiceId | "all"): string {
+  const hatch = service === "all" ? "斜線は導入を検討・調達中です。" : "";
   if (sel.level === "prefecture") {
-    const base = "色は各市区町村が導入しているサービスです。";
+    const base = `色は各市区町村が導入しているサービスです。${hatch}`;
     return sel.prefCode === "13"
       ? `${base}小笠原諸島は地図に表示していません（一覧で確認できます）。`
       : base;
   }
   if (sel.unit === "municipality") {
-    return "色は各市区町村が導入しているサービスです（都道府県庁は含みません）。濃い線は県境です。小笠原諸島などの遠い離島は省略しています。";
+    return `色は各市区町村が導入しているサービスです（都道府県庁は含みません）。${hatch}濃い線は県境です。小笠原諸島などの遠い離島は省略しています。`;
   }
   if (service === "unknown") {
     return "濃いグレーは、都道府県庁の導入が確認できていない都道府県です。小笠原諸島などの遠い離島は省略しています。";
   }
-  const base =
-    service === "all"
-      ? "色は都道府県庁が導入しているサービスです。"
-      : "都道府県庁か域内の市区町村が、選択中のサービスを導入している都道府県に色が付きます。";
+  let base = `色は都道府県庁が導入しているサービスです。${hatch}`;
+  if (service === "planned") {
+    base = "都道府県庁か域内の市区町村が、導入を検討・調達中の都道府県に斜線が付きます。";
+  } else if (service === "unnamed") {
+    base = "都道府県庁か域内の市区町村に、サービス名を確認できない導入がある都道府県に色が付きます。";
+  } else if (service !== "all") {
+    base = "都道府県庁か域内の市区町村が、選択中のサービスを導入している都道府県に色が付きます。";
+  }
   return `${base}小笠原諸島などの遠い離島は省略しています。`;
 }
 
@@ -128,7 +133,7 @@ function colorFor(
     return FILTERED_OUT;
   }
   if (serviceFilter === "unknown") return UNKNOWN_SELECTED;
-  return SERVICE_MAP[service].color;
+  return mapFill(SERVICE_MAP[service]);
 }
 
 function majorityService(
@@ -181,6 +186,20 @@ export function createMap(
     .attr("role", "img")
     .attr("aria-label", "日本の電子契約サービス導入地図");
 
+  // 斜線の塗り。g は描き直すので、その外に置く
+  const hatches = svg
+    .append("defs")
+    .selectAll("pattern")
+    .data(SERVICES.filter((s) => s.hatched))
+    .join("pattern")
+    .attr("id", (s) => `hatch-${s.id}`)
+    .attr("patternUnits", "userSpaceOnUse")
+    .attr("width", 7)
+    .attr("height", 7)
+    .attr("patternTransform", "rotate(45)");
+  hatches.append("rect").attr("width", 7).attr("height", 7).attr("fill", HATCH_BASE);
+  hatches.append("rect").attr("width", 3).attr("height", 7).attr("fill", (s) => s.color);
+
   const g = svg.append("g");
   const tooltipLayer = container;
 
@@ -202,6 +221,8 @@ export function createMap(
     .touchable(() => false)
     .on("zoom", ({ transform }) => {
       g.attr("transform", transform.toString());
+      // 拡大しても斜線の太さを変えない
+      hatches.attr("patternTransform", `scale(${1 / transform.k}) rotate(45)`);
       resetButton.hidden = transform.k === 1;
     });
   // 1回目のクリックで表示が切り替わるので、ダブルクリックでの拡大は使わない
@@ -223,7 +244,7 @@ export function createMap(
     if (serviceFilter === "unknown") return FILTERED_OUT;
     const maj = majorityService(props?.N03_001 || "", records, serviceFilter);
     if (serviceFilter !== "all" && maj !== serviceFilter) return FILTERED_OUT;
-    return SERVICE_MAP[maj].color;
+    return mapFill(SERVICE_MAP[maj]);
   }
 
   function municipalityFill(props: Props | null): string {
