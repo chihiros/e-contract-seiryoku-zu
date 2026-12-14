@@ -1,6 +1,6 @@
 import "./style.css";
 import { loadRecords } from "./data";
-import { createMap, type MapSelection } from "./map";
+import { createMap, mapNote, type MapSelection, type NationUnit } from "./map";
 import { COLLECTION_DATE, SERVICE_MAP, SERVICES, type ServiceId } from "./services";
 import type { RecordRow } from "./types";
 
@@ -8,72 +8,65 @@ const app = document.querySelector<HTMLDivElement>("#app")!;
 
 app.innerHTML = `
   <header class="site-header">
-    <h1 class="brand">自治体電子契約サービス勢力図</h1>
+    <div class="title-row">
+      <h1 class="brand">自治体<wbr>電子契約<wbr>サービス<wbr>勢力図</h1>
+      <p class="edition">${COLLECTION_DATE} 時点</p>
+    </div>
     <p class="lede">
-      都道府県・市区町村が導入する電子契約サービスを、公開情報に基づき地図で可視化します。
-      都道府県をクリックすると市区町村単位にドリルダウンできます。
+      都道府県・市区町村が導入する電子契約サービスを、公開情報に基づき地図で可視化します。都道府県をクリックすると市区町村単位にドリルダウンできます。
     </p>
     <p class="disclaimer">
-      本サイトの掲載内容は、ベンダー公表資料・プレスリリース・自治体公式サイトなど
-      <strong>公開情報（収集日: ${COLLECTION_DATE}）</strong>に基づく独自整理です。
-      導入の有無・契約内容・運用開始日を保証するものではありません。未確認の自治体は「未確認/未導入」として表示しています。
+      本サイトの掲載内容は、ベンダー公表資料・プレスリリース・自治体公式サイトなど<strong>公開情報（収集日: ${COLLECTION_DATE}）</strong>に基づく独自整理です。導入の有無・契約内容・運用開始日を保証するものではありません。未確認の自治体は「未確認/未導入」として表示しています。
     </p>
   </header>
+
+  <div class="filters" role="group" aria-label="絞り込み">
+    <div class="field">
+      <label for="filter-service">サービス</label>
+      <select id="filter-service">
+        <option value="all">すべて</option>
+        ${SERVICES.map((s) => `<option value="${s.id}">${s.label}</option>`).join("")}
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-pref">都道府県</label>
+      <select id="filter-pref">
+        <option value="all">すべて</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="search">自治体名検索</label>
+      <input id="search" type="search" placeholder="例: 茅ヶ崎、甲府、室蘭" />
+    </div>
+  </div>
 
   <div class="layout">
     <section class="panel map-panel">
       <div class="map-toolbar">
         <div class="crumb" id="crumb"><strong>全国</strong>（都道府県ビュー）</div>
-        <button class="btn" id="btn-back" type="button" disabled>全国に戻る</button>
+        <div class="toolbar-actions">
+          <div class="segmented" id="unit-toggle" role="group" aria-label="全国図の表示単位">
+            <button type="button" data-unit="prefecture" aria-pressed="true">都道府県</button>
+            <button type="button" data-unit="municipality" aria-pressed="false">市区町村</button>
+          </div>
+          <button class="btn" id="btn-back" type="button" disabled>全国に戻る</button>
+        </div>
       </div>
       <div id="map"></div>
+      <p class="note" id="map-note"></p>
     </section>
 
-    <aside class="side">
-      <section class="panel">
-        <h2>凡例・件数</h2>
-        <div class="stats" id="stats"></div>
-        <div class="legend" id="legend" style="margin-top:0.85rem"></div>
-      </section>
-
-      <section class="panel">
-        <h2>フィルタ</h2>
-        <div class="filters">
-          <div class="field">
-            <label for="filter-service">サービス</label>
-            <select id="filter-service">
-              <option value="all">すべて</option>
-              ${SERVICES.map((s) => `<option value="${s.id}">${s.label}</option>`).join("")}
-            </select>
-          </div>
-          <div class="field">
-            <label for="filter-pref">都道府県</label>
-            <select id="filter-pref">
-              <option value="all">すべて</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="search">自治体名検索</label>
-            <input id="search" type="search" placeholder="例: 茅ヶ崎、甲府、室蘭" />
-          </div>
+    <aside class="panel side">
+      <div class="stats" id="stats"></div>
+      <section>
+        <div class="list-head">
+          <h2>サービス別の件数<small id="scope"></small></h2>
+          <span>件数</span>
+          <span>シェア</span>
         </div>
-      </section>
-
-      <section class="panel">
-        <h2>シェア（確認済み）</h2>
-        <div class="charts">
-          <div class="chart-block">
-            <h3>件数バー</h3>
-            <div class="bar-list" id="bars"></div>
-          </div>
-          <div class="chart-block">
-            <h3>構成比</h3>
-            <div class="pie-wrap">
-              <div id="pie"></div>
-              <div class="legend" id="pie-legend"></div>
-            </div>
-          </div>
-        </div>
+        <div id="services"></div>
+        <p class="note">行を押すと地図と一覧をそのサービスに絞り込みます。もう一度押すと解除します。</p>
+        <p class="note">シェアは確認済みの自治体に占める割合です。</p>
       </section>
     </aside>
   </div>
@@ -87,11 +80,11 @@ app.innerHTML = `
       <table>
         <thead>
           <tr>
-            <th data-key="name">自治体</th>
-            <th data-key="prefecture">都道府県</th>
-            <th data-key="service">サービス</th>
-            <th data-key="adopted_on">導入時期</th>
-            <th data-key="source_url">出典</th>
+            <th data-key="name"><button type="button">自治体</button></th>
+            <th data-key="prefecture"><button type="button">都道府県</button></th>
+            <th data-key="service"><button type="button">サービス</button></th>
+            <th data-key="adopted_on"><button type="button">導入時期</button></th>
+            <th data-key="source_url"><button type="button">出典</button></th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -105,80 +98,61 @@ app.innerHTML = `
       <a href="https://github.com/ricewin/simplify-japan-geojson" target="_blank" rel="noreferrer">ricewin/simplify-japan-geojson</a>
       にて簡略化した TopoJSON を利用（出典表示義務あり）。
     </p>
-    <p>データ追記・修正は <code>web/public/data/adoptions.csv</code> を編集してください（全国地方公共団体コードキー）。</p>
   </footer>
   <div class="tooltip" id="tooltip"></div>
 `;
 
-function countByService(rows: RecordRow[], includeUnknown = true) {
+const formatCount = (n: number) => n.toLocaleString("ja-JP");
+
+function countByService(rows: RecordRow[]) {
   const counts = new Map<ServiceId, number>();
   for (const s of SERVICES) counts.set(s.id, 0);
-  for (const r of rows) {
-    if (!includeUnknown && r.service === "unknown") continue;
-    counts.set(r.service, (counts.get(r.service) || 0) + 1);
-  }
+  for (const r of rows) counts.set(r.service, (counts.get(r.service) || 0) + 1);
   return counts;
 }
 
-function renderLegend(el: HTMLElement, counts: Map<ServiceId, number>, total: number) {
-  el.innerHTML = SERVICES.map((s) => {
-    const n = counts.get(s.id) || 0;
-    const pct = total ? ((n / total) * 100).toFixed(1) : "0.0";
-    return `<div class="legend-item">
+/**
+ * 地図の凡例を兼ねたサービス別の一覧。シェアの分母は確認済みの自治体数。
+ * 行はサービスの絞り込みを切り替えるボタンになっている
+ */
+function renderServiceList(
+  el: HTMLElement,
+  counts: Map<ServiceId, number>,
+  verified: number,
+  selected: ServiceId | "all",
+) {
+  const count = (id: ServiceId) => counts.get(id) || 0;
+  const named = SERVICES.filter((s) => s.id !== "unknown");
+  // 選択中のサービスは、0件でも解除できるように行を残す
+  const used = named
+    .filter((s) => count(s.id) > 0 || s.id === selected)
+    .sort((a, b) => Number(a.id === "other") - Number(b.id === "other") || count(b.id) - count(a.id));
+  const unused = named.filter((s) => !used.includes(s));
+  const open = (id: ServiceId) =>
+    `<button type="button" class="svc-row" data-service="${id}" aria-pressed="${id === selected}">`;
+
+  const rows = used.map((s) => {
+    const share = verified ? (count(s.id) / verified) * 100 : 0;
+    return `${open(s.id)}
       <span class="swatch" style="background:${s.color}"></span>
-      <span>${s.label}${s.vendor ? `（${s.vendor}）` : ""}</span>
-      <span>${n} / ${pct}%</span>
-    </div>`;
-  }).join("");
-}
+      <span class="svc-name">${s.label}${s.vendor ? `<small>${s.vendor}</small>` : ""}</span>
+      <span class="num">${formatCount(count(s.id))}</span>
+      <span class="num">${share.toFixed(1)}%</span>
+      <span class="svc-bar"><i style="width:${share}%;background:${s.color}"></i></span>
+    </button>`;
+  });
 
-function renderBars(el: HTMLElement, counts: Map<ServiceId, number>) {
-  const verified = SERVICES.filter((s) => s.id !== "unknown");
-  const max = Math.max(1, ...verified.map((s) => counts.get(s.id) || 0));
-  el.innerHTML = verified
-    .map((s) => {
-      const n = counts.get(s.id) || 0;
-      const w = (n / max) * 100;
-      return `<div class="bar-row">
-        <span>${s.label}</span>
-        <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${s.color}"></div></div>
-        <span>${n}</span>
-      </div>`;
-    })
-    .join("");
-}
+  rows.push(`${open("unknown")}
+    <span class="swatch" style="background:${SERVICE_MAP.unknown.color}"></span>
+    <span class="svc-name">${SERVICE_MAP.unknown.label}</span>
+    <span class="num">${formatCount(count("unknown"))}</span>
+    <span class="num">—</span>
+  </button>`);
 
-function renderPie(el: HTMLElement, legendEl: HTMLElement, counts: Map<ServiceId, number>) {
-  const items = SERVICES.filter((s) => s.id !== "unknown" && (counts.get(s.id) || 0) > 0);
-  const total = items.reduce((a, s) => a + (counts.get(s.id) || 0), 0) || 1;
-  let angle = -Math.PI / 2;
-  const cx = 70;
-  const cy = 70;
-  const r = 62;
-  const paths: string[] = [];
-  for (const s of items) {
-    const n = counts.get(s.id) || 0;
-    const sweep = (n / total) * Math.PI * 2;
-    const x1 = cx + r * Math.cos(angle);
-    const y1 = cy + r * Math.sin(angle);
-    angle += sweep;
-    const x2 = cx + r * Math.cos(angle);
-    const y2 = cy + r * Math.sin(angle);
-    const large = sweep > Math.PI ? 1 : 0;
-    paths.push(
-      `<path d="M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z" fill="${s.color}" stroke="#fff" stroke-width="1"/>`,
-    );
+  if (unused.length) {
+    rows.push(`<p class="note svc-rest">0件: ${unused.map((s) => s.label).join("、")}</p>`);
   }
-  if (!items.length) {
-    paths.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${SERVICE_MAP.unknown.color}"/>`);
-  }
-  el.innerHTML = `<svg viewBox="0 0 140 140" aria-hidden="true">${paths.join("")}</svg>`;
-  legendEl.innerHTML = items
-    .map((s) => {
-      const n = counts.get(s.id) || 0;
-      return `<div class="legend-item"><span class="swatch" style="background:${s.color}"></span><span>${s.label}</span><span>${n}</span></div>`;
-    })
-    .join("");
+  el.innerHTML = rows.join("");
 }
 
 async function boot() {
@@ -198,29 +172,23 @@ async function boot() {
   const crumb = document.querySelector<HTMLDivElement>("#crumb")!;
   const tableCount = document.querySelector<HTMLDivElement>("#table-count")!;
   const statsEl = document.querySelector<HTMLDivElement>("#stats")!;
-  const legendEl = document.querySelector<HTMLDivElement>("#legend")!;
-  const barsEl = document.querySelector<HTMLDivElement>("#bars")!;
-  const pieEl = document.querySelector<HTMLDivElement>("#pie")!;
-  const pieLegendEl = document.querySelector<HTMLDivElement>("#pie-legend")!;
+  const servicesEl = document.querySelector<HTMLDivElement>("#services")!;
+  const scopeEl = document.querySelector<HTMLElement>("#scope")!;
+  const noteEl = document.querySelector<HTMLParagraphElement>("#map-note")!;
+  const unitToggle = document.querySelector<HTMLDivElement>("#unit-toggle")!;
+  const unitButtons = unitToggle.querySelectorAll<HTMLButtonElement>("button[data-unit]");
 
-  let selection: MapSelection = { level: "nation" };
+  let selection: MapSelection = { level: "nation", unit: "prefecture" };
   let sortKey: keyof RecordRow = "code";
   let sortAsc = true;
   let activeCode: string | null = null;
 
+  const siteTitle = document.title;
+
   const map = createMap(
     document.querySelector("#map")!,
     records,
-    (sel) => {
-      selection = sel;
-      if (sel.level === "prefecture") {
-        prefSelect.value = sel.prefName;
-        crumb.innerHTML = `<strong>${sel.prefName}</strong>（市区町村ビュー）`;
-        btnBack.disabled = false;
-      }
-      void map.setSelection(sel);
-      renderTable();
-    },
+    (sel) => navigate(sel),
     (row, event) => {
       if (!row || !event) {
         tooltip.classList.remove("visible");
@@ -249,25 +217,29 @@ async function boot() {
     });
   }
 
-  function updateCharts() {
+  function updateSummary() {
     const prefName = selection.level === "prefecture" ? selection.prefName : null;
     const scope = prefName
       ? records.filter((r) => r.prefecture === prefName)
       : records;
-    const allCounts = countByService(scope, true);
-    const verifiedCounts = countByService(scope, false);
     const total = scope.length;
     const verified = scope.filter((r) => r.verified).length;
-    const unknown = total - verified;
 
-    statsEl.innerHTML = `
-      <div class="stat"><div class="n">${total}</div><div class="l">対象自治体</div></div>
-      <div class="stat"><div class="n">${verified}</div><div class="l">確認済み</div></div>
-      <div class="stat"><div class="n">${unknown}</div><div class="l">未確認</div></div>
-    `;
-    renderLegend(legendEl, allCounts, total);
-    renderBars(barsEl, verifiedCounts);
-    renderPie(pieEl, pieLegendEl, verifiedCounts);
+    statsEl.innerHTML = [
+      [total, "対象自治体"],
+      [verified, "確認済み"],
+      [total - verified, "未確認"],
+    ]
+      .map(([n, label]) => `<div class="stat"><div class="n">${formatCount(Number(n))}</div><div class="l">${label}</div></div>`)
+      .join("");
+    scopeEl.textContent = prefName ?? "全国";
+    noteEl.textContent = mapNote(selection, serviceSelect.value as ServiceId | "all");
+    renderServiceList(
+      servicesEl,
+      countByService(scope),
+      verified,
+      serviceSelect.value as ServiceId | "all",
+    );
   }
 
   function renderTable() {
@@ -278,7 +250,11 @@ async function boot() {
       return sortAsc ? cmp : -cmp;
     });
 
-    tableCount.textContent = `${rows.length} 件表示`;
+    tableCount.textContent = `${formatCount(rows.length)} 件表示`;
+    document.querySelectorAll<HTMLTableCellElement>("th[data-key]").forEach((th) => {
+      const order = sortAsc ? "ascending" : "descending";
+      th.setAttribute("aria-sort", th.dataset.key === sortKey ? order : "none");
+    });
     tbody.innerHTML = rows
       .slice(0, 500)
       .map((r) => {
@@ -300,44 +276,104 @@ async function boot() {
       tbody.innerHTML += `<tr><td colspan="5">表示上限 500 件のため省略しています。検索・フィルタで絞り込んでください。</td></tr>`;
     }
 
-    updateCharts();
+    updateSummary();
   }
 
-  btnBack.addEventListener("click", () => {
-    selection = { level: "nation" };
-    prefSelect.value = "all";
-    crumb.innerHTML = `<strong>全国</strong>（都道府県ビュー）`;
-    btnBack.disabled = true;
-    void map.setSelection(selection);
+  function unitFromUrl(): NationUnit {
+    const view = new URLSearchParams(location.search).get("view");
+    return view === "municipality" ? "municipality" : "prefecture";
+  }
+
+  function selectionFor(prefRow: RecordRow | undefined): MapSelection {
+    return prefRow
+      ? { level: "prefecture", prefName: prefRow.name, prefCode: prefRow.code.slice(0, 2) }
+      : { level: "nation", unit: unitFromUrl() };
+  }
+
+  /** URL の ?pref=13 のような都道府県コードから表示範囲を決める */
+  function selectionFromUrl(): MapSelection {
+    const code = new URLSearchParams(location.search).get("pref");
+    return selectionFor(records.find((r) => r.type === "prefecture" && r.code === `${code}000`));
+  }
+
+  function urlFor(sel: MapSelection): string {
+    const url = new URL(location.href);
+    if (sel.level === "prefecture") {
+      // view は残して、全国に戻るときの表示単位にする
+      url.searchParams.set("pref", sel.prefCode);
+    } else {
+      url.searchParams.delete("pref");
+      if (sel.unit === "municipality") url.searchParams.set("view", sel.unit);
+      else url.searchParams.delete("view");
+    }
+    return url.pathname + url.search + url.hash;
+  }
+
+  /** 画面の表示範囲を切り替える。履歴は変えないので、利用者の操作からは navigate を使う */
+  function showSelection(sel: MapSelection) {
+    selection = sel;
+    const prefName = sel.level === "prefecture" ? sel.prefName : null;
+    prefSelect.value = prefName ?? "all";
+    const allMunicipalities = sel.level === "nation" && sel.unit === "municipality";
+    crumb.innerHTML = prefName
+      ? `<strong>${prefName}</strong>（市区町村ビュー）`
+      : `<strong>全国</strong>（${allMunicipalities ? "市区町村" : "都道府県"}ビュー）`;
+    btnBack.disabled = !prefName;
+    unitToggle.hidden = !!prefName;
+    unitButtons.forEach((button) => {
+      const pressed = sel.level === "nation" && button.dataset.unit === sel.unit;
+      button.setAttribute("aria-pressed", String(pressed));
+    });
+    // 戻る・進むの履歴一覧で見分けられるようにする
+    const pageName = prefName ?? (allMunicipalities ? "全市区町村" : null);
+    document.title = pageName ? `${pageName} | ${siteTitle}` : siteTitle;
+    tooltip.classList.remove("visible");
+    void map.setSelection(sel);
     renderTable();
+  }
+
+  function navigate(sel: MapSelection) {
+    const url = urlFor(sel);
+    if (url !== location.pathname + location.search + location.hash) {
+      history.pushState(null, "", url);
+    }
+    showSelection(sel);
+  }
+
+  window.addEventListener("popstate", () => showSelection(selectionFromUrl()));
+
+  btnBack.addEventListener("click", () => navigate(selectionFor(undefined)));
+
+  unitButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      navigate({ level: "nation", unit: button.dataset.unit as NationUnit });
+    });
   });
 
-  serviceSelect.addEventListener("change", () => {
+  function applyServiceFilter() {
     map.setFilter(serviceSelect.value as ServiceId | "all");
     renderTable();
+  }
+
+  serviceSelect.addEventListener("change", applyServiceFilter);
+
+  servicesEl.addEventListener("click", (e) => {
+    const row = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-service]");
+    if (!row) return;
+    const id = row.dataset.service!;
+    const focused = document.activeElement === row;
+    // もう一度押すと解除する
+    serviceSelect.value = serviceSelect.value === id ? "all" : id;
+    applyServiceFilter();
+    // 一覧は描き直されるので、キーボード操作の位置を戻す
+    if (focused) {
+      servicesEl.querySelector<HTMLButtonElement>(`[data-service="${id}"]`)?.focus({ preventScroll: true });
+    }
   });
 
   prefSelect.addEventListener("change", () => {
-    const pref = prefSelect.value;
-    if (pref === "all") {
-      selection = { level: "nation" };
-      crumb.innerHTML = `<strong>全国</strong>（都道府県ビュー）`;
-      btnBack.disabled = true;
-      void map.setSelection(selection);
-    } else {
-      const prefRow = records.find((r) => r.type === "prefecture" && r.name === pref);
-      if (prefRow) {
-        selection = {
-          level: "prefecture",
-          prefName: pref,
-          prefCode: prefRow.code.slice(0, 2),
-        };
-        crumb.innerHTML = `<strong>${pref}</strong>（市区町村ビュー）`;
-        btnBack.disabled = false;
-        void map.setSelection(selection);
-      }
-    }
-    renderTable();
+    const name = prefSelect.value;
+    navigate(selectionFor(records.find((r) => r.type === "prefecture" && r.name === name)));
   });
 
   searchInput.addEventListener("input", () => renderTable());
@@ -370,7 +406,10 @@ async function boot() {
     row?.scrollIntoView({ block: "nearest" });
   }) as EventListener);
 
-  renderTable();
+  // 共有された URL を開いた場合はその県を表示する。無効な指定は URL から取り除く
+  const initial = selectionFromUrl();
+  history.replaceState(null, "", urlFor(initial));
+  showSelection(initial);
 }
 
 boot().catch((err) => {

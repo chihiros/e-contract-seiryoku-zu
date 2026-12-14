@@ -18,8 +18,8 @@ const VALID_SERVICES = new Set<ServiceId>([
 
 export async function loadRecords(): Promise<RecordRow[]> {
   const [muniRes, adoptRes] = await Promise.all([
-    fetch("/data/municipalities.json"),
-    fetch("/data/adoptions.csv"),
+    fetch(`${import.meta.env.BASE_URL}data/municipalities.json`),
+    fetch(`${import.meta.env.BASE_URL}data/adoptions.csv`),
   ]);
   const municipalities = (await muniRes.json()) as Municipality[];
   const csvText = await adoptRes.text();

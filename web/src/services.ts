@@ -29,7 +29,7 @@ export const SERVICES: ServiceDef[] = [
   { id: "paperlogic", label: "paperlogic電子契約", vendor: "paperlogic", color: "#00838F" },
   { id: "btob", label: "BtoBプラットフォーム 契約書", vendor: "インフォマート", color: "#C2185B" },
   { id: "other", label: "その他", vendor: "", color: "#6D4C41" },
-  { id: "unknown", label: "未確認/未導入", vendor: "", color: "#D7D2C8" },
+  { id: "unknown", label: "未確認/未導入", vendor: "", color: "#d4d4d8" },
 ];
 
 export const SERVICE_MAP = Object.fromEntries(SERVICES.map((s) => [s.id, s])) as Record<
