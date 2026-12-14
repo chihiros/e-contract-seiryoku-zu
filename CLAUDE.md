@@ -40,6 +40,8 @@ npx tsc           # type check only
 - The selected prefecture is also in the URL (`?pref=13`). User actions change it through `navigate`, which pushes a history entry; `popstate` and the first load go through `showSelection`, which does not. The service filter and search are not in the URL.
 - The map zooms with the wheel (`d3.zoom` on the SVG, touch gestures off). The zoom resets when the view changes, not when only the service filter does.
 - Trial feature: `?view=municipality` draws every municipality on the nationwide map (the 47 municipality files plus `prefectures-only` for the prefecture outlines).
+- `planned` (導入検討・調達中) is drawn hatched and is left out of 導入確認 and the shares; `unnamed` (導入済み（サービス名不明）) counts as adopted like a named service.
+- An `adopted_on` later than the month of `COLLECTION_DATE` is shown with 予定.
 - `renderTable()` also redraws the stats, service list and map caption. The stats and list are scoped by the selected prefecture only, not by the service filter or search. The table shows at most 500 rows.
 - CSV values are interpolated into `innerHTML` without escaping, so check `adopted_on` and `source_url` when accepting data changes.
 - Fetch data and geometry through `import.meta.env.BASE_URL`; the published site lives under a subpath, where root-absolute paths break.
@@ -50,7 +52,10 @@ npx tsc           # type check only
 - Every CSV row needs a `source_url` to a public page. `adopted_on` is optional, preferably `YYYY-MM`.
 - When a vendor says only "partial excerpt" or "and N other municipalities", do not register the unnamed ones.
 - SMBC CloudSign is counted as `cloudsign` (OEM).
-- Only `service`, `adopted_on`, `source_url` and `notes` are read from a CSV row; displayed names come from the master. For duplicate codes the last row wins.
+- Use `planned` when a government is publicly considering or procuring e-contracts but no service has been chosen for it, with `stage` set to 公募・入札中, 導入予定, 実証中 or 検討中 (empty for every other service). Once a service has been chosen for it (a vendor announcement or its own proposal result), register it under that service even if it has not started, and say so in `notes`. A member of a joint procurement whose contract does not cover it yet stays `planned`.
+- Use `unnamed` only when a government is confirmed to use e-contracts and no page or attachment names the service. Open the attachments (説明会資料, 操作手順) first; many name it there, sometimes only in a screenshot.
+- Council e-signatures, signatures on 処分通知 and e-invoicing (電子請求) are not e-contract adoption.
+- Only `service`, `stage`, `adopted_on`, `source_url` and `notes` are read from a CSV row; displayed names come from the master. For duplicate codes the last row wins.
 - An unrecognized `service` value silently becomes `unknown` but the record still counts as verified (確認済み).
 - `COLLECTION_DATE` in `services.ts` and the collection counts in `README.md` are maintained by hand; update them with the data.
 
