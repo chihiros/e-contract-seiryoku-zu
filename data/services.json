@@ -1,0 +1,13 @@
+[
+  { "id": "cloudsign", "label": "クラウドサイン", "vendor": "弁護士ドットコム" },
+  { "id": "gmosign", "label": "GMOサイン", "vendor": "GMOグローバルサイン・HD" },
+  { "id": "freee", "label": "freeeサイン", "vendor": "freee" },
+  { "id": "moneyforward", "label": "マネーフォワード クラウド契約", "vendor": "マネーフォワード" },
+  { "id": "docusign", "label": "ドキュサイン", "vendor": "DocuSign" },
+  { "id": "adobe", "label": "Adobe Acrobat Sign", "vendor": "Adobe" },
+  { "id": "wansign", "label": "WAN-Sign", "vendor": "NXワンビシアーカイブズ" },
+  { "id": "paperlogic", "label": "paperlogic電子契約", "vendor": "paperlogic" },
+  { "id": "btob", "label": "BtoBプラットフォーム 契約書", "vendor": "インフォマート" },
+  { "id": "other", "label": "その他", "vendor": "" },
+  { "id": "unknown", "label": "未確認/未導入", "vendor": "" }
+]
